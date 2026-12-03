@@ -4,8 +4,8 @@
 결합 1개: 메인(GH+SUE+자사주+국면)에 FRGN20을 1/4 비중."""
 import pickle, json, glob, os, pandas as pd, numpy as np
 from harness import evaluate, zr, nwt
-R='/home/claude'
-mc=pd.concat([pd.read_parquet(f'{R}/financedata/marcap/data/marcap-{y}.parquet',columns=['Code','Date','Marcap','ChangesRatio']) for y in range(2019,2027)])
+from paths import R, YEARS
+mc=pd.concat([pd.read_parquet(f'{R}/financedata/marcap/data/marcap-{y}.parquet',columns=['Code','Date','Marcap','ChangesRatio']) for y in range(2019,YEARS.stop)])
 mc['Date']=pd.to_datetime(mc.Date)
 cap=mc.pivot_table(index='Date',columns='Code',values='Marcap'); ret=mc.pivot_table(index='Date',columns='Code',values='ChangesRatio')/100
 fv={};iv={};hd={}

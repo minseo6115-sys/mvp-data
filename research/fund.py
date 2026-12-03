@@ -1,11 +1,11 @@
 """기말 모델 연구 2단계: 재무(DART, 접수일 기준 시점정보)·공시 이벤트·주식수 변화 요인을 가격 패널에 붙인다.
 미래정보 차단: 리밸런싱일 t에는 접수일(rc) < t 인 보고서·공시만 사용(당일 접수분 제외)."""
 import json, pickle, numpy as np, pandas as pd, os
-R='/home/claude'; MD=f'{R}/mvp-data/data'
+from paths import R, YEARS; MD=f'{R}/mvp-data/data'
 P=pickle.load(open('panel_price.pkl','rb'))
 fin=json.load(open(f'{MD}/fin.json'))['fin']
 ev=json.load(open(f'{MD}/dart_events_hist.json'))['events']   # 전체 이력(백필 전용 파일)
-mc=pd.concat([pd.read_parquet(f'{R}/financedata/marcap/data/marcap-{y}.parquet',columns=['Code','Date','Marcap','Stocks']) for y in range(2018,2027)])
+mc=pd.concat([pd.read_parquet(f'{R}/financedata/marcap/data/marcap-{y}.parquet',columns=['Code','Date','Marcap','Stocks']) for y in YEARS])
 cap=mc.pivot_table(index='Date',columns='Code',values='Marcap'); sh=mc.pivot_table(index='Date',columns='Code',values='Stocks')
 ORD={'Q1':1,'H1':2,'Q3':3,'FY':4}
 def table(c):

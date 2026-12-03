@@ -9,9 +9,9 @@ import pickle, json, numpy as np, pandas as pd, warnings; warnings.filterwarning
 from harness import evaluate, zr, nwt
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import roc_auc_score
-R='/home/claude'
+from paths import R, YEARS
 P=pickle.load(open('panel_full.pkl','rb')); ts=list(P)
-mc=pd.concat([pd.read_parquet(f'{R}/financedata/marcap/data/marcap-{y}.parquet',columns=['Code','Date','ChangesRatio','Marcap','Amount']) for y in range(2018,2027)])
+mc=pd.concat([pd.read_parquet(f'{R}/financedata/marcap/data/marcap-{y}.parquet',columns=['Code','Date','ChangesRatio','Marcap','Amount']) for y in YEARS])
 ret=(mc.pivot_table(index='Date',columns='Code',values='ChangesRatio')/100).clip(-.3,.3)
 to=(mc.pivot_table(index='Date',columns='Code',values='Amount')/mc.pivot_table(index='Date',columns='Code',values='Marcap'))
 g=(1+ret.fillna(0)).cumprod()

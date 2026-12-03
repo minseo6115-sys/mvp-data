@@ -1,7 +1,8 @@
 """연구 결과를 mvp-data/research 로 내보낸다: backtest.json(월별 수익률·통계), panel.json(브라우저 재계산용 월별 요인 z·다음 달 수익률), 사건연구, 스크립트."""
 import pandas as pd, numpy as np, json, shutil, os, pickle
+from paths import R as ROOT, YEARS
 from harness import ann, sharpe, mdd, nwt, zr
-D=pd.read_csv('final_monthly.csv'); R='/home/claude/mvp-data/research'; os.makedirs(R,exist_ok=True)
+D=pd.read_csv('final_monthly.csv'); R=f'{ROOT}/mvp-data/research'; os.makedirs(R,exist_ok=True)
 st=lambda x: dict(ann=round(float(ann(x)),4),sharpe=round(float(sharpe(x)),3),mdd=round(float(mdd(x)),4),vol=round(float(x.std()*12**.5),4))
 rng=np.random.default_rng(0); boot={}
 for b in ('ew','kospi'):
@@ -21,10 +22,10 @@ out={'period':[D.rm.iloc[0],D.rm.iloc[-1]],'months':len(D),'n':15,'cost_roundtri
  'trials':{'combined_models_tested':15,'post_hoc':'자사주 요인은 단독 검증 결과를 본 뒤 추가(사후 선택)'}}
 json.dump(out,open(f'{R}/backtest.json','w'),ensure_ascii=False,separators=(',',':'))
 # 브라우저 재계산용 패널: 월별 종목 코드, 요인 z(HI52·SUE·BB·IVOL), 다음 달 수익률, 시총 비중, 약세 여부
-P=pickle.load(open('panel_full.pkl','rb')); k=pd.Series({pd.Timestamp(d):v for d,v in json.load(open('/home/claude/mvp-data/data/ecos.json'))['kospi']}).sort_index()
+P=pickle.load(open('panel_full.pkl','rb')); k=pd.Series({pd.Timestamp(d):v for d,v in json.load(open(f'{ROOT}/mvp-data/data/ecos.json'))['kospi']}).sort_index()
 def bear(t):
     x=k.loc[:pd.Timestamp(t)]; mm=x.groupby(x.index.to_period('M')).last(); return bool(mm.iloc[-1]<mm.iloc[-10:].mean())
-mc=pd.concat([pd.read_parquet(f'/home/claude/financedata/marcap/data/marcap-{y}.parquet',columns=['Code','Date','Marcap']) for y in range(2019,2027)])
+mc=pd.concat([pd.read_parquet(f'{ROOT}/financedata/marcap/data/marcap-{y}.parquet',columns=['Code','Date','Marcap']) for y in range(2019,YEARS.stop)])
 cap=mc.pivot_table(index='Date',columns='Code',values='Marcap'); num=lambda F,c: pd.to_numeric(F[c],errors='coerce')
 rows=[]
 for i,(t,(F,fwd)) in enumerate(P.items()):

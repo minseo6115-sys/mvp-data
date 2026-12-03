@@ -1,8 +1,8 @@
 """George-Hwang(2004) 52주 고가 근접도: 현재가 / 과거 252일 최고가. 한국: 류호영(2021) — JT 모멘텀보다 우수."""
 import pickle, pandas as pd, numpy as np
 from harness import evaluate, zr
-R='/home/claude'
-df=pd.concat([pd.read_parquet(f'{R}/financedata/marcap/data/marcap-{y}.parquet',columns=['Code','Date','Close','Stocks']) for y in range(2018,2027)])
+from paths import R, YEARS
+df=pd.concat([pd.read_parquet(f'{R}/financedata/marcap/data/marcap-{y}.parquet',columns=['Code','Date','Close','Stocks']) for y in YEARS])
 # 수정주가 대용: 시총/현재주식수 대신 종가를 액면분할 보정 위해 (Close*Stocks)/Stocks_t 사용
 px=df.pivot_table(index='Date',columns='Code',values='Close'); st=df.pivot_table(index='Date',columns='Code',values='Stocks')
 adj=px*st/st.ffill().iloc[-1]   # 단순 근사(주식수 변화 반영); 비율만 쓰므로 t시점 기준으로 다시 계산

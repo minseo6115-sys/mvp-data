@@ -12,7 +12,7 @@ T2  환노출 × 환율 전망 요인 추가(1/4씩): 종목별 104주 주간 Jo
 같은 평가 조건(시총 상위 150, 상위 15 동일가중, 왕복 0.6%). 결과와 관계없이 3개 모두 보고한다."""
 import pickle, json, numpy as np, pandas as pd, warnings; warnings.filterwarnings('ignore')
 from harness import evaluate, zr, nwt, ann, sharpe, mdd
-R = '/home/claude'
+from paths import R, YEARS
 P = pickle.load(open('panel_full.pkl', 'rb')); ts = list(P)
 num = lambda F, c: pd.to_numeric(F[c], errors='coerce')
 
@@ -23,6 +23,10 @@ try:
     b = json.load(open(f'{R}/mvp3/data_full_base.json'))['vixDaily']
     vx = pd.concat([vx, pd.Series(b['v'], index=pd.to_datetime(b['d']))]); vx = vx[~vx.index.duplicated(keep='last')].sort_index()
 except Exception as e: print('vix extra fail', e)
+try:   # GitHub Actions: 매일 수집하는 mvp-data VIX로 최근 구간 보강
+    j = json.load(open(f'{R}/mvp-data/data/vix.json')); rows = j['vix'] if isinstance(j, dict) else j
+    vx = pd.concat([vx, pd.Series({pd.Timestamp(d): v for d, v in rows})]); vx = vx[~vx.index.duplicated(keep='last')].sort_index()
+except Exception as e: print('vix mvp fail', e)
 epu = pd.Series({pd.Period(f'{d[:4]}-{d[4:]}', 'M'): v for d, v in json.load(open(f'{R}/mvp-data/data/epu.json'))['epu']})
 L = json.load(open(f'{R}/mvp-data/data/ecos_long.json'))
 pol = lambda k: pd.Series({pd.Period(f'{d[:4]}-{d[4:]}', 'M'): v for d, v in L[k]})
@@ -58,7 +62,7 @@ hit = [np.sign(FP[t]) == np.sign(w.f.asof(pd.Timestamp(t) + pd.Timedelta(weeks=1
 print(f'환율 13주 방향 적중률(표본외) {np.mean(hit):.0%} ({len(hit)}개월)')
 
 # ---- 종목별 환노출 β (104주, 시장 통제)
-mc = pd.concat([pd.read_parquet(f'{R}/financedata/marcap/data/marcap-{y}.parquet', columns=['Code', 'Date', 'ChangesRatio']) for y in range(2018, 2027)])
+mc = pd.concat([pd.read_parquet(f'{R}/financedata/marcap/data/marcap-{y}.parquet', columns=['Code', 'Date', 'ChangesRatio']) for y in YEARS])
 ret = (mc.pivot_table(index='Date', columns='Code', values='ChangesRatio') / 100).clip(-.3, .3)
 gw = (1 + ret.fillna(0)).cumprod().where(ret.notna()).resample('W-FRI').last()
 wr = gw.pct_change()

@@ -2,7 +2,7 @@
 국면 판정은 t까지의 월말 종가만 사용(이번 달 포함). 비교 기준: 유니버스 동일가중(EW), 시총가중(CW), 공식 KOSPI."""
 import pickle, json, pandas as pd, numpy as np
 from harness import evaluate, zr, nwt, ann, sharpe, mdd
-R='/home/claude'
+from paths import R, YEARS
 P=pickle.load(open('panel_full.pkl','rb')); ts=list(P)
 k=pd.Series({pd.Timestamp(d):v for d,v in json.load(open(f'{R}/mvp-data/data/ecos.json'))['kospi']}).sort_index()
 def bear(t):
@@ -13,7 +13,7 @@ S=lambda F: (zr(num(F,'HI52')).fillna(0)+zr(num(F,'SUE_OP')).fillna(0)+zr(num(F,
 M=lambda F,t: (S(F)+zr(num(F,'IVOL')).fillna(0))/2 if bear(t) else S(F)
 print('약세 개월',sum(bear(t) for t in ts),'/',len(ts))
 res,D=evaluate(P,M,name='확정 모델')
-mc=pd.concat([pd.read_parquet(f'{R}/financedata/marcap/data/marcap-{y}.parquet',columns=['Code','Date','Marcap']) for y in range(2019,2027)])
+mc=pd.concat([pd.read_parquet(f'{R}/financedata/marcap/data/marcap-{y}.parquet',columns=['Code','Date','Marcap']) for y in range(2019,YEARS.stop)])
 cap=mc.pivot_table(index='Date',columns='Code',values='Marcap'); last=cap.index[-1]
 cw=[];kp=[]
 for a,b in zip(ts,ts[1:]+[str(last.date())]):

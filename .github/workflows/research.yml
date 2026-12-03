@@ -1,0 +1,43 @@
+name: research-monthly
+# 매달 3일 10:00 KST: 지난달 시세까지 넣어 검증 백테스트·수업 이론 검증·급락 확률 모형·급락 사례를 처음부터 다시 계산
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 1 3 * *'
+permissions:
+  contents: write
+concurrency: {group: data-commit, cancel-in-progress: false}
+jobs:
+  research:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: main}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.11'}
+      - name: install
+        run: pip install -q pandas numpy pyarrow scikit-learn
+      - name: download prices and indicators
+        timeout-minutes: 15
+        run: |
+          R=$RUNNER_TEMP/root; mkdir -p $R/financedata/marcap/data $R/fss/data $R/vixrepo/data
+          ln -s "$GITHUB_WORKSPACE" $R/mvp-data
+          for y in $(seq 2018 $(date -u +%Y)); do
+            curl -sSfL --retry 3 -o $R/financedata/marcap/data/marcap-$y.parquet https://raw.githubusercontent.com/FinanceData/marcap/master/data/marcap-$y.parquet
+          done
+          curl -sSfL --retry 3 -o $R/fss/data/indicators.csv https://raw.githubusercontent.com/gggdbsgh-bit/gggdbsgh-bit.github.io/main/data/indicators.csv
+          curl -sSfL --retry 3 -o $R/vixrepo/data/vix-daily.csv https://raw.githubusercontent.com/datasets/finance-vix/main/data/vix-daily.csv
+          ls -la $R/financedata/marcap/data
+      - name: run research pipeline
+        timeout-minutes: 30
+        shell: bash
+        run: MVP_ROOT=$RUNNER_TEMP/root bash research/run_monthly.sh 2>&1 | tee research/_log_monthly.txt
+      - name: commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add research
+          git commit -m "research: monthly refresh $(date -u +%Y-%m)" || exit 0
+          git pull --rebase -X theirs origin main
+          git push

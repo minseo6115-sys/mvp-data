@@ -9,3 +9,10 @@
 - `harness.py` — 공통 평가 도구(상위 15종목 동일가중, 왕복 거래비용 0.6%, Newey-West t)
 
 원칙: 종목을 고르는 날보다 먼저 접수된 재무제표·공시만 사용합니다. 시도한 결합 모델은 약 15개이며, 자사주 요인은 단독 검증 결과를 본 뒤 추가했습니다.
+
+## 매달 자동 재계산
+`.github/workflows/research.yml`이 매달 3일 10:00(KST)에 지난달 시세까지 넣어 `run_monthly.sh`를 실행합니다.
+순서: factors → fund → t_52w → t_flow → t_final → export_research → t_theory → t_crash → t_crash_cases.
+결과(backtest·panel·theory_tests·crash_tests·crash_cases)가 이상하면(개월 수 감소, 샤프·AUC 범위 밖) 커밋하지 않습니다.
+앱은 열 때 이 결과를 받아 검증 탭을 최신으로 다시 그리고, 매일 계산하는 급락 확률은 새 계수를 씁니다.
+수동 실행: Actions → research-monthly → Run workflow. 로컬: `MVP_ROOT=/home/claude bash research/run_monthly.sh`.

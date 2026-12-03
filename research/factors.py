@@ -1,8 +1,8 @@
 """기말 모델 연구 1단계: 가격 기반 후보 요인의 표본외 예측력 검증 (생존편향 없는 매월 시총 상위 150, 2020.01~).
 각 요인은 리밸런싱 시점 t까지의 데이터로만 계산하고, 다음 달 수익률과의 순위상관(IC)을 측정한다."""
 import pandas as pd, numpy as np, json, warnings; warnings.filterwarnings('ignore')
-R='/home/claude'
-df=pd.concat([pd.read_parquet(f'{R}/financedata/marcap/data/marcap-{y}.parquet',columns=['Code','Date','ChangesRatio','Close','Marcap','Amount','Market']) for y in range(2018,2027)])
+from paths import R, YEARS
+df=pd.concat([pd.read_parquet(f'{R}/financedata/marcap/data/marcap-{y}.parquet',columns=['Code','Date','ChangesRatio','Close','Marcap','Amount','Market']) for y in YEARS])
 df=df[df.Code.str.endswith('0')&df.Market.isin(['KOSPI','KOSDAQ','KOSDAQ GLOBAL'])]
 ret=df.pivot_table(index='Date',columns='Code',values='ChangesRatio')/100
 ret=ret.clip(-0.3,0.3)
@@ -68,7 +68,7 @@ for k,t in enumerate(rebal[:-1]):
         rows.append(dict(t=str(t.date()),f=f,ic=ic,spread=fwd[ok][q==4].mean()-fwd[ok][q==0].mean(),n=int(ok.sum())))
     print(t.date(),len(F),flush=True) if k%12==0 else None
 D=pd.DataFrame(rows)
-import pickle; pickle.dump(panel,open('/home/claude/mvp2/fr/panel_price.pkl','wb')); D.to_csv('/home/claude/mvp2/fr/ic_price.csv',index=False)
+import pickle; pickle.dump(panel,open('panel_price.pkl','wb')); D.to_csv('ic_price.csv',index=False)
 def nw_t(x,L=3):
     x=np.asarray(x)-np.mean(x); n=len(x); g=[(x[k:]*x[:n-k]).sum()/n for k in range(L+1)]
     v=g[0]+2*sum((1-k/(L+1))*g[k] for k in range(1,L+1)); return np.mean(np.asarray(x)+0)/1 if v<=0 else None
@@ -79,4 +79,4 @@ for f,g in D.groupby('f'):
     t=m/np.sqrt(v/n)
     sub={p:g[(g.t>=a)&(g.t<=b)].ic.mean() for p,(a,b) in {'20-21':('2019-12','2021-12'),'22-23':('2022-01','2023-12'),'24-26':('2024-01','2026-12')}.items()}
     out.append(dict(f=f,IC=round(m,4),t_NW=round(t,2),hit=round((ic>0).mean(),2),spread_m=round(g.spread.mean()*100,2),**{k:round(v,3) for k,v in sub.items()},months=n))
-T=pd.DataFrame(out).sort_values('t_NW',ascending=False); print(T.to_string(index=False)); T.to_csv('/home/claude/mvp2/fr/summary_price.csv',index=False)
+T=pd.DataFrame(out).sort_values('t_NW',ascending=False); print(T.to_string(index=False)); T.to_csv('summary_price.csv',index=False)
