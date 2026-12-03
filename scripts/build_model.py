@@ -153,8 +153,17 @@ try:
             'RET12': (1 + ret[uni].iloc[-252:].fillna(0)).prod() - 1})
         Zc = ((V - V.mean()) / V.std()).clip(-3, 3).fillna(0)
         lin = CT['intercept'] + sum(CT['coef'][k] * Zc[k] for k in CT['coef'])
+        # 수준 보정: 급락 빈도가 해마다 크게 달라 평균 예측을 '직전 12개월 실제 급락률'(research, 매달 갱신)에 맞춘다.
+        # 절편만 옮기므로 종목 순위는 그대로. 표본외 Brier 0.101 → 0.096 (t_crash.py)
+        r12 = CT.get('r12')
+        if r12:
+            lo, hi = -6.0, 6.0
+            for _ in range(60):
+                mid = (lo + hi) / 2
+                lo, hi = (mid, hi) if (1 / (1 + np.exp(-(lin + mid)))).mean() < r12 else (lo, mid)
+            lin = lin + mid
         crash = (1 / (1 + np.exp(-lin))).to_dict()
-        crash_base = CT.get('rate')
+        crash_base = r12 or CT.get('rate')
 except Exception as e:
     print('crash prob fail', repr(e)[:120])
 
@@ -201,7 +210,7 @@ out = {
     'regime': {'bear': bear, 'kospi': rnd(mm.iloc[-1], 2), 'ma10': rnd(ma10.iloc[-1], 2),
                'hist': [[str(p), rnd(v, 2), rnd(a, 2)] for p, v, a in zip(mm.index[-36:], mm.values[-36:], ma10.values[-36:])]},
     'universe': {'n': len(uni), 'rule': f'시가총액 상위 {N_UNI} · 20일 평균 거래대금 50억원 이상 · 최근 252일 중 200일 이상 거래'},
-    'crash': ({'base': (load('research/crash_tests.json', {}) or {}).get('rate'), 'auc': (load('research/crash_tests.json', {}) or {}).get('auc'), 'top': (load('research/crash_tests.json', {}) or {}).get('top'), 'bot': (load('research/crash_tests.json', {}) or {}).get('bot'), 'p80': rnd(float(np.percentile(list(crash.values()), 80)), 3) if crash else None}),
+    'crash': ({'base': (load('research/crash_tests.json', {}) or {}).get('r12') or (load('research/crash_tests.json', {}) or {}).get('rate'), 'r12': (load('research/crash_tests.json', {}) or {}).get('r12'), 'auc': (load('research/crash_tests.json', {}) or {}).get('auc'), 'top': (load('research/crash_tests.json', {}) or {}).get('top'), 'bot': (load('research/crash_tests.json', {}) or {}).get('bot'), 'p80': rnd(float(np.percentile(list(crash.values()), 80)), 3) if crash else None}),
     'coverage': {'sue': int(F.SUE.notna().sum()), 'bb': int((F.BB > 0).sum()), 'flow': len(flow)},
     'rules': RULE, 'stocks': stocks,
 }
