@@ -8,11 +8,12 @@ def nwt(x,L=3):
     g=[(c[k:]*c[:n-k]).sum()/n for k in range(L+1)]; v=g[0]+2*sum((1-k/(L+1))*g[k] for k in range(1,L+1))
     return m/np.sqrt(v/n) if v>0 else np.nan
 def ann(r): r=pd.Series(r); return (1+r).prod()**(12/len(r))-1
-def sharpe(r,rf=.028): r=pd.Series(r); return (ann(r)-rf)/(r.std()*np.sqrt(12))
+def sharpe(r,rf=.028): x=pd.Series(r)-rf/12; return x.mean()/x.std()*np.sqrt(12)   # 표준 샤프: 월 초과수익(무위험 연 2.8%/12) 평균÷표준편차×√12
 def mdd(r): e=pd.concat([pd.Series([1.0]),(1+pd.Series(r).reset_index(drop=True)).cumprod()]); return (e/e.cummax()-1).min()   # 시작 원금을 고점에 포함
 def evaluate(P, score, n=15, cost=0.003, name='', verbose=True, buffer=None):
     """P: {t:(F,fwd)}; score(F,t)->Series. buffer: 보유종목은 순위 buffer 이내면 유지."""
-    rows=[]; prev=[]
+    rows=[]; prev=[]; prevf=None
+    today=pd.Timestamp.today().normalize()
     for t,(F,fwd) in P.items():
         s=score(F,t); s=s[fwd.reindex(s.index).notna()].dropna()
         if len(s)<30: continue
@@ -22,18 +23,24 @@ def evaluate(P, score, n=15, cost=0.003, name='', verbose=True, buffer=None):
             pick=keep+[c for c in rk.sort_values().index if c not in keep][:max(0,n-len(keep))]
         else: pick=list(rk.sort_values().index[:n])
         to=1. if not prev else len(set(pick)-set(prev))/n
-        f=fwd[s.index]; r=f[pick].mean()-to*cost*2
+        # 거래비용: 새 목표 비중(1/n)과 지난달 수익률로 흘러간 비중의 차이 전체(교체 + 같은 종목 비중 재조정)에 편도 비용
+        if prev and prevf is not None:
+            g=(1+prevf.reindex(prev).fillna(0)); wd=(g/g.sum())
+            wn=pd.Series(1/n,index=pick); traded=(wn.reindex(wd.index.union(wn.index)).fillna(0)-wd.reindex(wd.index.union(wn.index)).fillna(0)).abs().sum()
+        else: traded=1.
+        f=fwd[s.index]; r=f[pick].mean()-traded*cost
         q=pd.qcut(s.rank(method='first'),5,labels=False)+1; qm=f.groupby(q).mean()
         ew=fwd.dropna().mean()
-        rows.append(dict(t=t,r=r,ew=ew,ex=r-ew,ic=s.rank().corr(f.rank()),to=to,**{f'Q{i}':qm.get(i,np.nan) for i in range(1,6)}))
-        prev=pick
-    D=pd.DataFrame(rows)
+        partial=(pd.Timestamp(t)+pd.offsets.MonthEnd(1))>today   # 이번 달처럼 아직 끝나지 않은 보유 기간
+        rows.append(dict(t=t,r=r,ew=ew,ex=r-ew,ic=s.rank().corr(f.rank()),to=to,traded=traded,partial=partial,**{f'Q{i}':qm.get(i,np.nan) for i in range(1,6)}))
+        prev=pick; prevf=f[pick]
+    D=pd.DataFrame(rows); Df=D; D=D[~D.partial].reset_index(drop=True)   # 진행 중인 달은 통계에서 제외(반환값 Df에는 표시용으로 남김)
     res=dict(name=name,IC=D.ic.mean(),IC_t=nwt(D.ic),ex_m=D.ex.mean()*100,ex_t=nwt(D.ex),hit=(D.ex>0).mean(),
              ann=ann(D.r),ew_ann=ann(D.ew),sh=sharpe(D.r),ew_sh=sharpe(D.ew),mdd=mdd(D.r),to=D.to.mean(),
              **{f'Q{i}':D[f'Q{i}'].mean()*100 for i in range(1,6)},
-             **{f'ex_{k}':D[(D.t>=a)&(D.t<=b)].ex.mean()*100 for k,(a,b) in PER.items()})
+             **{f'ex_{k}':D[(D.t>=a)&(D.t<=b)].ex.mean()*100 for k,(a,b) in PER.items()}, n_partial=int(Df.partial.sum()))
     if verbose:
         print(f"{name:26s} IC {res['IC']:+.3f}(t{res['IC_t']:+.1f}) 초과 {res['ex_m']:+.2f}%/월(t{res['ex_t']:+.1f}) 승률{res['hit']:.0%} "
               f"연{res['ann']:+.1%}/EW{res['ew_ann']:+.1%} 샤프{res['sh']:.2f}/{res['ew_sh']:.2f} MDD{res['mdd']:+.0%} 회전{res['to']:.2f} | "
               + ' '.join(f"{k}:{res['ex_'+k]:+.2f}" for k in PER) + ' | Q1..5 ' + ' '.join(f"{res[f'Q{i}']:+.1f}" for i in range(1,6)))
-    return res, D
+    return res, Df

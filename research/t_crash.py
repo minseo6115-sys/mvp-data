@@ -31,11 +31,11 @@ def bear(t):
     x=k_.loc[:pd.Timestamp(t)]; mm=x.groupby(x.index.to_period('M')).last(); return bool(mm.iloc[-1]<mm.iloc[-10:].mean())
 core=lambda F: (zr(num(F,'HI52')).fillna(0)+zr(num(F,'SUE_OP')).fillna(0)+zr(num(F,'EV_BUYBACK').fillna(0)))/3
 M=lambda F,t: (core(F)+zr(num(F,'IVOL')).fillna(0))/2 if bear(t) else core(F)
-_,D0=evaluate(P,M,name='메인')
+_,D0=evaluate(P,M,name="메인"); D0=D0[~D0.partial]
 R1,_=evaluate(P,lambda F,t: -X[t]['LTR'].reindex(F.index),name='L1 왼쪽꼬리위험 낮은 15')
 def M2(F,t):
     s=M(F,t); l=X[t]['LTR'].reindex(F.index); return s-10*(l>=l.quantile(.8))
-R2,D2=evaluate(P,M2,name='L2 메인 − 꼬리위험 상위20% 제외')
+R2,D2=evaluate(P,M2,name="L2 메인 − 꼬리위험 상위20% 제외"); D2=D2[~D2.partial]
 d=D2.r.values-D0.r.values; print(f'   메인 대비 월 {d.mean()*100:+.2f}% (t {nwt(d):+.1f}), 최대낙폭 비교는 위 MDD')
 # ---- C: 급락 예측
 A=pd.concat([X[t].assign(y=Y[t],t=t) for t in ts]).dropna()

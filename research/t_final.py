@@ -18,7 +18,8 @@ cap=mc.pivot_table(index='Date',columns='Code',values='Marcap'); last=cap.index[
 cw=[];kp=[]
 for a,b in zip(ts,ts[1:]+[str(last.date())]):
     f=P[a][1].dropna(); w=cap.loc[:a].iloc[-1].reindex(f.index); cw.append((f*w).sum()/w.sum()); kp.append(k.asof(pd.Timestamp(b))/k.asof(pd.Timestamp(a))-1)
-D['cw']=cw; D['kospi']=kp; D['rm']=[str((pd.Timestamp(b)).date())[:7] for b in ts[1:]+[str(last.date())]]; D['y']=D.rm.str[:4]
+D['cw']=cw[:len(D)]; D['kospi']=kp[:len(D)]; D['rm']=[str((pd.Timestamp(b)).date())[:7] for b in ts[1:]+[str(last.date())]][:len(D)]; D['y']=D.rm.str[:4]
+Dall=D; D=D[~D.partial].reset_index(drop=True)   # 아래 통계는 끝난 달만
 for b in ('ew','cw','kospi'):
     x=D.r-D[b]; print(f"vs {b:5s}: 기준 연{ann(D[b]):+.1%} 샤프{sharpe(D[b]):.2f} MDD{mdd(D[b]):+.0%} | 초과 {x.mean()*100:+.2f}%/월 (t{nwt(x):+.1f}) 승률{(x>0).mean():.0%}")
 print(f"모델: 연{ann(D.r):+.1%} 샤프{sharpe(D.r):.2f} MDD{mdd(D.r):+.0%}")
@@ -29,4 +30,4 @@ for b in ('ew','kospi'):
     for _ in range(5000):
         s=rng.integers(0,len(ex)-6,len(ex)//6+1); bs.append(np.concatenate([ex[i:i+6] for i in s])[:len(ex)].mean())
     print(b,'95%CI',np.percentile(bs,[2.5,97.5]).round(4),'P>0',(np.array(bs)>0).mean())
-D.to_csv('final_monthly.csv',index=False)
+Dall.to_csv('final_monthly.csv',index=False)

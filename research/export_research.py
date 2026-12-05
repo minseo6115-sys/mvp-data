@@ -2,7 +2,8 @@
 import pandas as pd, numpy as np, json, shutil, os, pickle
 from paths import R as ROOT, YEARS
 from harness import ann, sharpe, mdd, nwt, zr
-D=pd.read_csv('final_monthly.csv'); R=f'{ROOT}/mvp-data/research'; os.makedirs(R,exist_ok=True)
+Dall=pd.read_csv('final_monthly.csv'); R=f'{ROOT}/mvp-data/research'; os.makedirs(R,exist_ok=True)
+D=Dall[~Dall.partial.astype(bool)].reset_index(drop=True)   # 통계는 끝난 달만, 진행 중인 달은 monthly에 표시용으로
 st=lambda x: dict(ann=round(float(ann(x)),4),sharpe=round(float(sharpe(x)),3),mdd=round(float(mdd(x)),4),vol=round(float(x.std()*12**.5),4))
 rng=np.random.default_rng(0); boot={}
 for b in ('ew','kospi'):
@@ -18,7 +19,7 @@ out={'period':[D.rm.iloc[0],D.rm.iloc[-1]],'months':len(D),'n':15,'cost_roundtri
  'boot':{**boot,'method':'6개월 블록 부트스트랩 5,000회'},
  'ic':{'mean':round(float(D.ic.mean()),4),'t_nw':round(float(nwt(D.ic)),2)},
  'quintile':[round(float(D[f'Q{i}'].mean()),5) for i in range(1,6)],'turnover':round(float(D.to.mean()),3),
- 'monthly':{'m':list(D.rm),'t':list(D.t),'model':[round(x,5) for x in D.r],'ew':[round(x,5) for x in D.ew],'cw':[round(x,5) for x in D.cw],'kospi':[round(x,5) for x in D.kospi],'ic':[round(x,4) for x in D.ic]},
+ 'monthly':{'m':list(Dall.rm),'t':list(Dall.t),'model':[round(x,5) for x in Dall.r],'ew':[round(x,5) for x in Dall.ew],'cw':[round(x,5) for x in Dall.cw],'kospi':[round(x,5) for x in Dall.kospi],'ic':[round(x,4) for x in Dall.ic],'partial':[bool(x) for x in Dall.partial]},'sharpe_def':'월 초과수익(무위험 연 2.8%/12) 평균÷표준편차×√12','cost_def':'목표 비중과 지난달 수익률로 흘러간 비중의 차이 전체(교체+재조정)×편도 0.3%','partial_rule':'진행 중인 달은 통계에서 제외',
  'trials':{'combined_models_tested':15,'post_hoc':'자사주 요인은 단독 검증 결과를 본 뒤 추가(사후 선택)'}}
 json.dump(out,open(f'{R}/backtest.json','w'),ensure_ascii=False,separators=(',',':'))
 # 브라우저 재계산용 패널: 월별 종목 코드, 요인 z(HI52·SUE·BB·IVOL), 다음 달 수익률, 시총 비중, 약세 여부
@@ -32,7 +33,7 @@ for i,(t,(F,fwd)) in enumerate(P.items()):
     ok=fwd.reindex(F.index).notna(); idx=F.index[ok]
     Z={'h':zr(num(F,'HI52')).fillna(0),'s':zr(num(F,'SUE_OP')).fillna(0),'b':zr(num(F,'EV_BUYBACK').fillna(0)),'v':zr(num(F,'IVOL')).fillna(0)}
     w=cap.loc[:t].iloc[-1].reindex(idx); w=w/w.sum()
-    rows.append({'t':t,'bear':bear(t),'kospi':round(float(D.kospi.iloc[i]),5),'c':list(idx),**{kk:[round(float(x),4) for x in Z[kk][idx]] for kk in Z},
+    rows.append({'t':t,'bear':bear(t),'kospi':round(float(Dall.kospi.iloc[i]),5),'c':list(idx),**{kk:[round(float(x),4) for x in Z[kk][idx]] for kk in Z},
                  'f':[round(float(x),4) for x in fwd[idx]],'w':[round(float(x),4) for x in w]})
 json.dump({'note':'t=종목 선정일(월말). h=52주 고가, s=실적 서프라이즈, b=자사주, v=저변동성의 순위 z. f=다음 달 수익률, w=시총 비중','months':rows},open(f'{R}/panel.json','w'),ensure_ascii=False,separators=(',',':'))
 pass

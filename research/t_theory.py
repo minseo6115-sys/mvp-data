@@ -96,7 +96,7 @@ runs = [('메인(10개월선)', model(lambda t: MB[t])),
 k_ret = {}
 out = {}
 for nm, f in runs:
-    res, D = evaluate(P, f, name=nm)
+    res, D = evaluate(P, f, name=nm); D = D[~D.partial]
     D['kospi'] = [k.asof(pd.Timestamp(b)) / k.asof(pd.Timestamp(a)) - 1 for a, b in zip(D.t, list(D.t[1:]) + [str(k.index[-1].date())])]
     x = D.r - D.kospi
     out[nm] = dict(ann=round(float(ann(D.r)), 4), sharpe=round(float(sharpe(D.r)), 3), mdd=round(float(mdd(D.r)), 4),
