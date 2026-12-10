@@ -12,6 +12,9 @@ Y = datetime.date.today().year
 base = pd.concat([archive(Y - 1, COLS), archive(Y, COLS)], ignore_index=True); base['Date'] = pd.to_datetime(base.Date)
 new0 = pd.concat([recent(Y - 1, COLS), recent(Y, COLS)], ignore_index=True)
 if len(new0): new0['Date'] = pd.to_datetime(new0.Date); new0 = new0[new0.Date > base.Date.max()]
+# 마지막 2거래일은 다시 받는다: 장중에 돌면 당일 봉이 미완성이라, 장 마감 후 실행에서 확정값으로 덮어쓴다
+if len(new0):
+    _ds = sorted(new0.Date.unique()); new0 = new0[new0.Date < _ds[-2]] if len(_ds) >= 2 else new0.iloc[0:0]
 allp = pd.concat([base, new0], ignore_index=True)
 lastd = allp.Date.max(); arch_last = base.Date.max()
 b0 = base[(base.Date == arch_last) & base.Code.str.endswith('0') & base.Market.isin(['KOSPI', 'KOSDAQ', 'KOSDAQ GLOBAL'])]
