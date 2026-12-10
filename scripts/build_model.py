@@ -4,7 +4,7 @@
   점수 = (52주 고가 근접 + 실적 서프라이즈 + 자사주 공시) 순위 z 평균
   약세 국면(KOSPI 월말 종가 < 최근 10개월 평균, Faber 2007)에는 점수 50% + 저변동성(고유변동성 낮음) 50%
 유니버스: 시가총액 상위 150, 20일 평균 거래대금 50억 이상, 최근 252일 중 200일 이상 거래.
-가격: FinanceData/marcap (KRX 일별, GitHub 공개). 재무: DART(접수일 기준). 공시: DART list. 수급: 네이버.
+가격: KRX 일별 시세(marcap 형식) — FinanceData/marcap 보관본 + 네이버 일봉 이어 받기(collect_prices.py). 재무: DART(접수일 기준). 공시: DART list. 수급: 네이버.
 ASOF=YYYY-MM-DD, STRICT=1 로 과거 시점을 재현할 수 있다(STRICT: 기준일 당일 접수분 제외 — 백테스트와 같은 규칙)."""
 import os, io, json, datetime, math
 import numpy as np, pandas as pd
@@ -16,10 +16,9 @@ N_UNI, LIQ, N_PICK = 150, 5e9, 15
 
 
 def marcap(y):
-    cols = ['Code', 'Name', 'Market', 'Date', 'Close', 'ChangesRatio', 'Marcap', 'Stocks', 'Amount']
-    if MDIR: return pd.read_parquet(f'{MDIR}/marcap-{y}.parquet', columns=cols)
-    b = get(f'https://raw.githubusercontent.com/FinanceData/marcap/master/data/marcap-{y}.parquet', binary=True, timeout=120)
-    return pd.read_parquet(io.BytesIO(b), columns=cols)
+    # 보관본(marcap-archive 브랜치, FinanceData/marcap 원본 접근 불가 이후) + data/px 이어 받은 일별 시세 (scripts/prices.py)
+    from prices import marcap as mc
+    return mc(y, ['Code', 'Name', 'Market', 'Date', 'Close', 'ChangesRatio', 'Marcap', 'Stocks', 'Amount'])
 
 
 def zr(x):
@@ -190,6 +189,31 @@ def rnd(x, n=4):
     return None if x is None or (isinstance(x, float) and (math.isnan(x) or math.isinf(x))) else round(float(x), n)
 
 
+# ---- 자본구조(조달순서이론 vs 상충이론): 최신 연간 재무제표(그날까지 접수분)로 부채비율·영업이익률(ROA) 계산
+#      횡단면 회귀  부채/자산 = a + b·(영업이익/자산) + c·ln(자산)   (금융업 KSIC 64~66 제외, HC1 표준오차)
+#      조달순서이론: 이익 많은 기업은 내부자금 → 부채 적음 (b<0) / 상충이론: 이익·규모가 크면 부채 여력 ↑ (b>0, c>0)
+COMP = (load('data/company.json', {}) or {}).get('company', {})
+capst, CS = {}, []
+for c in uni:
+    fy = [x for x in fin.get(c, []) if str(x.get('p', '')).endswith('FY') and x.get('A') and x.get('L') is not None
+          and x.get('OP') is not None and str(x.get('rc', '99999999')) <= t.strftime('%Y%m%d')]
+    if not fy: continue
+    x = sorted(fy, key=lambda z: z['p'])[-1]
+    fsec = str((COMP.get(c) or {}).get('ksic') or '')[:2] in ('64', '65', '66')
+    capst[c] = {'lev': x['L'] / x['A'], 'de': (x['L'] / x['E'] if x.get('E') and x['E'] > 0 else None), 'roa': x['OP'] / x['A'], 'fy': x['p'], 'fin': fsec}
+    if not fsec: CS.append((c, x['L'] / x['A'], x['OP'] / x['A'], math.log(x['A'])))
+cap_test = None
+if len(CS) >= 40:
+    Y = np.array([r[1] for r in CS]); X = np.column_stack([np.ones(len(CS)), [r[2] for r in CS], [r[3] for r in CS]])
+    XtXi = np.linalg.inv(X.T @ X); b = XtXi @ X.T @ Y; e = Y - X @ b; n_, k_ = X.shape
+    V = XtXi @ (X.T * (e ** 2)) @ X @ XtXi * n_ / (n_ - k_)   # HC1
+    tv = b / np.sqrt(np.diag(V)); r2 = 1 - (e @ e) / ((Y - Y.mean()) @ (Y - Y.mean()))
+    rk = lambda a: pd.Series(a).rank().values
+    cap_test = {'n': len(CS), 'b_roa': rnd(b[1], 3), 't_roa': rnd(tv[1], 2), 'b_size': rnd(b[2], 3), 't_size': rnd(tv[2], 2), 'r2': rnd(r2, 3),
+                'rho': rnd(np.corrcoef(rk([r[2] for r in CS]), rk([r[1] for r in CS]))[0, 1], 3),
+                'lev_med': rnd(float(np.median(Y)), 3), 'roa_med': rnd(float(np.median([r[2] for r in CS])), 3),
+                'pts': [[r[0], rnd(r[2], 3), rnd(r[1], 3)] for r in CS]}
+
 stocks = []
 for c in sorted(uni, key=lambda c: rank[c]):
     stocks.append({
@@ -200,6 +224,7 @@ for c in sorted(uni, key=lambda c: rank[c]):
         'sue': rnd(F.SUE[c], 5), 'sueInfo': sue_info.get(c), 'bb': int(F.BB.fillna(0)[c]), 'ivol': rnd(ivol.get(c), 5),
         'risk': {k2: (rnd(v2, 3) if isinstance(v2, float) else v2) for k2, v2 in (risk.get(c) or {}).items()},
         'crashP': rnd(crash.get(c), 3),
+        'cap': ({k2: (rnd(v2, 3) if isinstance(v2, float) else v2) for k2, v2 in capst[c].items()} if c in capst else None),
         'events': evs.get(c, []), 'news': (news.get(c) or {}).get('hits', [])[:6], 'flow': flow.get(c),
     })
 
@@ -211,6 +236,7 @@ out = {
                'hist': [[str(p), rnd(v, 2), rnd(a, 2)] for p, v, a in zip(mm.index[-36:], mm.values[-36:], ma10.values[-36:])]},
     'universe': {'n': len(uni), 'rule': f'시가총액 상위 {N_UNI} · 20일 평균 거래대금 50억원 이상 · 최근 252일 중 200일 이상 거래'},
     'crash': ({'base': (load('research/crash_tests.json', {}) or {}).get('r12') or (load('research/crash_tests.json', {}) or {}).get('rate'), 'r12': (load('research/crash_tests.json', {}) or {}).get('r12'), 'auc': (load('research/crash_tests.json', {}) or {}).get('auc'), 'top': (load('research/crash_tests.json', {}) or {}).get('top'), 'bot': (load('research/crash_tests.json', {}) or {}).get('bot'), 'p80': rnd(float(np.percentile(list(crash.values()), 80)), 3) if crash else None}),
+    'capTest': cap_test,
     'coverage': {'sue': int(F.SUE.notna().sum()), 'bb': int((F.BB > 0).sum()), 'flow': len(flow)},
     'rules': RULE, 'stocks': stocks,
 }

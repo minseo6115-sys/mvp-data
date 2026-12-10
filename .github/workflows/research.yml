@@ -24,8 +24,18 @@ jobs:
           R=$RUNNER_TEMP/root; mkdir -p $R/financedata/marcap/data $R/fss/data $R/vixrepo/data
           ln -s "$GITHUB_WORKSPACE" $R/mvp-data
           for y in $(seq 2018 $(date -u +%Y)); do
-            curl -sSfL --retry 3 -o $R/financedata/marcap/data/marcap-$y.parquet https://raw.githubusercontent.com/FinanceData/marcap/master/data/marcap-$y.parquet
+            curl -sSfL --retry 3 -o $R/financedata/marcap/data/marcap-$y.parquet https://raw.githubusercontent.com/minseo6115-sys/mvp-data/marcap-archive/marcap-$y.parquet || echo "no archive $y"
           done
+          # 보관본 이후 날짜(data/px, 매일 네이버 일봉으로 이어 받음)를 붙여 완전한 연도 파일로
+          pip install -q pandas pyarrow
+          PYTHONPATH=scripts python - <<'P'
+          import os, pandas as pd
+          from prices import marcap
+          d=os.environ['RUNNER_TEMP']+'/root/financedata/marcap/data'
+          for y in range(2025, pd.Timestamp.today().year+1):
+              x=marcap(y)
+              if len(x): x.to_parquet(f'{d}/marcap-{y}.parquet', index=False); print(y, x.Date.max())
+          P
           curl -sSfL --retry 3 -o $R/fss/data/indicators.csv https://raw.githubusercontent.com/gggdbsgh-bit/gggdbsgh-bit.github.io/main/data/indicators.csv
           curl -sSfL --retry 3 -o $R/vixrepo/data/vix-daily.csv https://raw.githubusercontent.com/datasets/finance-vix/main/data/vix-daily.csv
           ls -la $R/financedata/marcap/data
