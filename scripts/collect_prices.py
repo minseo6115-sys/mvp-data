@@ -40,10 +40,12 @@ N = pd.DataFrame(rows, columns=COLS)
 if len(N):
     N = N[N.Date.dt.normalize() < pd.Timestamp.today().normalize() + pd.Timedelta(days=1)]
     allnew = pd.concat([new0, N], ignore_index=True).drop_duplicates(['Code', 'Date'], keep='last')
+    allnew['Date'] = pd.to_datetime(allnew.Date)
     os.makedirs(f'{ROOT}/data/px', exist_ok=True)
     for ym, g in allnew.groupby(allnew.Date.dt.strftime('%Y-%m')):
         g.sort_values(['Date', 'Code']).to_parquet(f'{ROOT}/data/px/{ym}.parquet', index=False)
     allp = pd.concat([base, allnew], ignore_index=True)
+    allp['Date'] = pd.to_datetime(allp.Date)
 # 앱용 최근 140거래일 (보관본+이어 받은 값, 대상 종목만)
 ds = sorted(allp.Date.unique())[-140:]
 R = allp[allp.Date.isin(ds) & allp.Code.isin(codes)][['Code', 'Date', 'ChangesRatio', 'Close', 'Marcap', 'Amount', 'Market']].copy()
