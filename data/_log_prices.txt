@@ -1,0 +1,18 @@
+archive last 2026-12-03 | have until 2026-12-03 | codes 465 | fetch days 12
+100 codes 58 s
+200 codes 111 s
+300 codes 163 s
+new rows 2270 fails 0
+Traceback (most recent call last):
+  File "/home/runner/work/mvp-data/mvp-data/scripts/collect_prices.py", line 44, in <module>
+    for ym, g in allnew.groupby(allnew.Date.dt.strftime('%Y-%m')):
+                                ^^^^^^^^^^^^^^
+  File "/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/pandas/core/generic.py", line 6434, in __getattr__
+    return object.__getattribute__(self, name)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/pandas/core/accessor.py", line 231, in __get__
+    return self._accessor(obj)
+           ^^^^^^^^^^^^^^^^^^^
+  File "/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/pandas/core/indexes/accessors.py", line 883, in __new__
+    raise AttributeError("Can only use .dt accessor with datetimelike values")
+AttributeError: Can only use .dt accessor with datetimelike values. Did you mean: 'at'?
