@@ -1,3 +1,14 @@
 long {'usdkrw': 4190, 'kospi': 4174, 'ktb3y': 4190, 'frgn_kospi': 4174, 'policy_KR': 202, 'policy_US': 203, 'cpi_KR': 203, 'cpi_US': 202}
-ecos {'bok_rate_m': (107, ['202611', 3.25]), 'bok_rate_d': (713, ['20261214', 3.25]), 'cpi_kr_m': (119, ['202611', 120.4]), 'kospi': (2198, ['20261216', 5039.69]), 'kosdaq': (2198, ['20261216', 732.52]), 'frgn_kospi': (2198, ['20261216', -9409.0]), 'frgn_kosdaq': (2198, ['20261216', -3164.0])} epu [['202610', 102.6], ['202611', 149.53]]
-vkospi None 0 []
+Traceback (most recent call last):
+  File "/home/runner/work/mvp-data/mvp-data/scripts/collect_macro.py", line 46, in <module>
+    arr = json.loads(t)
+          ^^^^^^^^^^^^^
+  File "/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/json/__init__.py", line 346, in loads
+    return _default_decoder.decode(s)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/json/decoder.py", line 337, in decode
+    obj, end = self.raw_decode(s, idx=_w(s, 0).end())
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/json/decoder.py", line 355, in raw_decode
+    raise JSONDecodeError("Expecting value", s, err.value) from None
+json.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)
