@@ -1,15 +1,15 @@
 progress 0 000060 817 calls 1 fails 0 1 s
-progress 25 003000 1747 calls 26 fails 0 23 s
-progress 50 005850 1747 calls 51 fails 0 43 s
-progress 75 009420 1747 calls 76 fails 0 63 s
-progress 100 016360 1747 calls 101 fails 0 84 s
-progress 125 029780 1747 calls 126 fails 0 105 s
-progress 150 036930 1747 calls 151 fails 0 125 s
-progress 175 064350 1747 calls 176 fails 0 146 s
-progress 200 082740 1747 calls 201 fails 0 166 s
-progress 225 105560 1747 calls 226 fails 0 188 s
-progress 250 181710 1747 calls 251 fails 0 210 s
-progress 275 263750 1747 calls 276 fails 0 230 s
-progress 300 319660 1747 calls 301 fails 0 249 s
-progress 325 425420 995 calls 326 fails 0 271 s
-flow calls 370 fails 0 stocks 341
+progress 25 003000 1748 calls 26 fails 0 24 s
+progress 50 005850 1748 calls 51 fails 0 45 s
+progress 75 009420 1748 calls 76 fails 0 66 s
+progress 100 016360 1748 calls 101 fails 0 87 s
+progress 125 029780 1748 calls 126 fails 0 109 s
+progress 150 036930 1748 calls 151 fails 0 131 s
+progress 175 064350 1748 calls 176 fails 0 152 s
+progress 200 082740 1748 calls 201 fails 0 173 s
+progress 225 105560 1748 calls 226 fails 0 195 s
+progress 250 181710 1748 calls 251 fails 0 216 s
+progress 275 263750 1748 calls 276 fails 0 238 s
+progress 300 319660 1748 calls 301 fails 0 260 s
+progress 325 425420 996 calls 326 fails 0 281 s
+flow calls 341 fails 0 stocks 341
