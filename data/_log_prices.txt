@@ -1,6 +1,6 @@
 archive last 2026-12-03 | have until 2026-12-15 | codes 465 | fetch days 7
-100 codes 46 s
-200 codes 88 s
-300 codes 130 s
+100 codes 63 s
+200 codes 121 s
+300 codes 177 s
 new rows 908 fails 0
 recent 2026-05-27 ~ 2026-12-17 63380 rows
