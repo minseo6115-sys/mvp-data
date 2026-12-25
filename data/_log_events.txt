@@ -1,6 +1,2 @@
-err 000060 URLError(TimeoutError('timed out'))
-Traceback (most recent call last):
-  File "/home/runner/work/mvp-data/mvp-data/scripts/collect_events.py", line 69, in <module>
-    if not ok and j.get('status') == '020': break
-                  ^
-NameError: name 'j' is not defined
+dart calls 346 events 4580 back_done 0
+news 187 447
