@@ -1,3 +1,3 @@
-long {'usdkrw': 4198, 'kospi': 4181, 'ktb3y': 4197, 'frgn_kospi': 4181, 'policy_KR': 203, 'policy_US': 203, 'cpi_KR': 203, 'cpi_US': 202}
+long {'usdkrw': 4198, 'kospi': 4182, 'ktb3y': 4198, 'frgn_kospi': 4182, 'policy_KR': 203, 'policy_US': 203, 'cpi_KR': 203, 'cpi_US': 202}
 ecos {'bok_rate_m': (107, ['202611', 3.25]), 'bok_rate_d': (726, ['20261227', 3.25]), 'cpi_kr_m': (119, ['202611', 120.4]), 'kospi': (2205, ['20261228', 5139.09]), 'kosdaq': (2205, ['20261228', 737.7]), 'frgn_kospi': (2205, ['20261228', 5645.0]), 'frgn_kosdaq': (2205, ['20261228', 1903.0])} epu [['202610', 102.6], ['202611', 149.53]]
 vkospi None 0 []
